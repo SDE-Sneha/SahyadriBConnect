@@ -7,18 +7,29 @@ import com.sbc.exception.InvalidBusinessStatusTransitionException;
 import com.sbc.model.Business;
 import com.sbc.model.BusinessStatus;
 import com.sbc.repository.IBusinessRepository;
+import com.sbc.repository.InMemoryBusinessRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -37,160 +48,66 @@ class BusinessServiceTest {
 
     private BusinessService businessService;
 
-    @Test
-    void shouldApprovePendingBusiness() {
+    @ParameterizedTest
+    @CsvSource({
+            "PENDING, APPROVED",
+            "PENDING, REJECTED",
+            "APPROVED, SUSPENDED",
+            "SUSPENDED, APPROVED"
+    })
+    void shouldSaveValidStatusTransition(BusinessStatus currentStatus, BusinessStatus newStatus) {
+        Business business = createBusiness(currentStatus);
+        when(businessRepository.findById("B100")).thenReturn(Optional.of(business));
+        when(businessRepository.save(business)).thenReturn(business);
 
-        Business business = createBusiness(
-                BusinessStatus.PENDING
-        );
+        Business result = businessService.updateBusinessStatus("B100", newStatus);
 
-        when(businessRepository.findById("B100"))
-                .thenReturn(Optional.of(business));
-
-        businessService.updateBusinessStatus(
-                "B100",
-                BusinessStatus.APPROVED
-        );
-
-        assertEquals(
-                BusinessStatus.APPROVED,
-                business.getStatus()
-        );
+        assertEquals("B100", result.getId());
+        assertEquals(newStatus, result.getStatus());
+        verify(businessRepository).save(business);
     }
 
-    @Test
-    void shouldRejectPendingBusiness() {
-
-        Business business = createBusiness(
-                BusinessStatus.PENDING
-        );
-
-        when(businessRepository.findById("B100"))
-                .thenReturn(Optional.of(business));
-
-        businessService.updateBusinessStatus(
-                "B100",
-                BusinessStatus.REJECTED
-        );
-
-        assertEquals(
-                BusinessStatus.REJECTED,
-                business.getStatus()
-        );
+    @ParameterizedTest
+    @CsvSource({
+            "PENDING, PENDING",
+            "PENDING, SUSPENDED",
+            "APPROVED, PENDING",
+            "APPROVED, APPROVED",
+            "APPROVED, REJECTED",
+            "REJECTED, PENDING",
+            "REJECTED, APPROVED",
+            "REJECTED, REJECTED",
+            "REJECTED, SUSPENDED",
+            "SUSPENDED, PENDING",
+            "SUSPENDED, REJECTED",
+            "SUSPENDED, SUSPENDED",
+            ","
+    })
+    void shouldRejectInvalidStatusTransition(BusinessStatus currentStatus, BusinessStatus newStatus) {
+        assertRejectedTransition(currentStatus, newStatus);
     }
 
-    @Test
-    void shouldSuspendApprovedBusiness() {
-
-        Business business = createBusiness(
-                BusinessStatus.APPROVED
-        );
-
-        when(businessRepository.findById("B100"))
-                .thenReturn(Optional.of(business));
-
-        businessService.updateBusinessStatus(
-                "B100",
-                BusinessStatus.SUSPENDED
-        );
-
-        assertEquals(
-                BusinessStatus.SUSPENDED,
-                business.getStatus()
-        );
+    @ParameterizedTest
+    @EnumSource(BusinessStatus.class)
+    void shouldRejectNullTargetStatus(BusinessStatus currentStatus) {
+        assertRejectedTransition(currentStatus, null);
     }
 
-    @Test
-    void shouldApproveSuspendedBusiness() {
-
-        Business business = createBusiness(
-                BusinessStatus.SUSPENDED
-        );
-
-        when(businessRepository.findById("B100"))
-                .thenReturn(Optional.of(business));
-
-        businessService.updateBusinessStatus(
-                "B100",
-                BusinessStatus.APPROVED
-        );
-
-        assertEquals(
-                BusinessStatus.APPROVED,
-                business.getStatus()
-        );
+    @ParameterizedTest
+    @EnumSource(BusinessStatus.class)
+    void shouldRejectNullCurrentStatus(BusinessStatus newStatus) {
+        assertRejectedTransition(null, newStatus);
     }
 
-    @Test
-    void shouldRejectInvalidPendingToSuspendedTransition() {
+    private void assertRejectedTransition(BusinessStatus currentStatus, BusinessStatus newStatus) {
+        Business business = createBusiness(currentStatus);
+        when(businessRepository.findById("B100")).thenReturn(Optional.of(business));
 
-        Business business = createBusiness(
-                BusinessStatus.PENDING
-        );
+        assertThrows(InvalidBusinessStatusTransitionException.class,
+                () -> businessService.updateBusinessStatus("B100", newStatus));
 
-        when(businessRepository.findById("B100"))
-                .thenReturn(Optional.of(business));
-
-        assertThrows(
-                InvalidBusinessStatusTransitionException.class,
-                () -> businessService.updateBusinessStatus(
-                        "B100",
-                        BusinessStatus.SUSPENDED
-                )
-        );
-
-        assertEquals(
-                BusinessStatus.PENDING,
-                business.getStatus()
-        );
-    }
-
-    @Test
-    void shouldRejectInvalidApprovedToRejectedTransition() {
-
-        Business business = createBusiness(
-                BusinessStatus.APPROVED
-        );
-
-        when(businessRepository.findById("B100"))
-                .thenReturn(Optional.of(business));
-
-        assertThrows(
-                InvalidBusinessStatusTransitionException.class,
-                () -> businessService.updateBusinessStatus(
-                        "B100",
-                        BusinessStatus.REJECTED
-                )
-        );
-
-        assertEquals(
-                BusinessStatus.APPROVED,
-                business.getStatus()
-        );
-    }
-
-    @Test
-    void shouldRejectInvalidRejectedToApprovedTransition() {
-
-        Business business = createBusiness(
-                BusinessStatus.REJECTED
-        );
-
-        when(businessRepository.findById("B100"))
-                .thenReturn(Optional.of(business));
-
-        assertThrows(
-                InvalidBusinessStatusTransitionException.class,
-                () -> businessService.updateBusinessStatus(
-                        "B100",
-                        BusinessStatus.APPROVED
-                )
-        );
-
-        assertEquals(
-                BusinessStatus.REJECTED,
-                business.getStatus()
-        );
+        assertEquals(currentStatus, business.getStatus());
+        verify(businessRepository, never()).save(any());
     }
 
     private Business createBusiness(BusinessStatus status) {
@@ -265,16 +182,21 @@ class BusinessServiceTest {
                 result.getStatus()
         );
 
-        assertNotNull(result.getId());
+        assertEquals(request.getDescription(), result.getDescription());
+        assertEquals(request.getPhone(), result.getPhone());
+        assertEquals(request.getEmail(), result.getEmail());
+        assertEquals(request.getWebsite(), result.getWebsite());
 
-        assertEquals(
-                36,
-                result.getId().length()
-        );
+        UUID id = UUID.fromString(result.getId());
+        assertEquals(id.toString(), result.getId());
+        assertEquals(4, id.version());
+        verify(businessRepository).save(result);
 
-        verify(businessRepository)
-                .save(any(Business.class));
+        Business second = businessService.createBusiness(request);
+        assertNotEquals(result.getId(), second.getId());
+        verify(businessRepository).save(second);
     }
+
     @Test
     void shouldUpdateBusiness() {
 
@@ -290,10 +212,10 @@ class BusinessServiceTest {
         BusinessRequest request = new BusinessRequest();
 
         request.setName("Updated Sahyadri Restaurant");
-        request.setCategory("Restaurant");
+        request.setCategory("Catering");
         request.setDescription("Updated vegetarian Indian food");
-        request.setCity("Burnaby");
-        request.setProvince("BC");
+        request.setCity("Calgary");
+        request.setProvince("AB");
         request.setPhone("604-999-2025");
         request.setEmail("updated@sahyadri.example");
         request.setWebsite("https://example.com/updated");
@@ -321,7 +243,7 @@ class BusinessServiceTest {
         );
 
         assertEquals(
-                "Restaurant",
+                "Catering",
                 result.getCategory()
         );
 
@@ -331,12 +253,12 @@ class BusinessServiceTest {
         );
 
         assertEquals(
-                "Burnaby",
+                "Calgary",
                 result.getCity()
         );
 
         assertEquals(
-                "BC",
+                "AB",
                 result.getProvince()
         );
 
@@ -391,7 +313,74 @@ class BusinessServiceTest {
                 BusinessNotFoundException.class,
                 () -> businessService.deleteBusiness("B999")
         );
+
+        verify(businessRepository, never()).deleteById(any());
     }
+    @Test
+    void shouldThrowExceptionWhenUpdatingMissingBusinessWithoutSaving() {
+        when(businessRepository.findById("B999")).thenReturn(Optional.empty());
+
+        assertThrows(BusinessNotFoundException.class,
+                () -> businessService.updateBusiness("B999", new BusinessRequest()));
+
+        verify(businessRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenUpdatingMissingBusinessStatusWithoutSaving() {
+        when(businessRepository.findById("B999")).thenReturn(Optional.empty());
+
+        assertThrows(BusinessNotFoundException.class,
+                () -> businessService.updateBusinessStatus("B999", BusinessStatus.APPROVED));
+
+        verify(businessRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" \t "})
+    void shouldIgnoreAbsentSearchFilters(String absentFilter) {
+        BusinessService service = new BusinessService(new InMemoryBusinessRepository());
+
+        assertThat(service.searchBusinesses(absentFilter, absentFilter)).extracting(Business::getId)
+                .containsExactlyInAnyOrder("B001", "B002", "B003", "B004", "B005");
+        assertThat(service.searchBusinesses("fOoD", absentFilter)).extracting(Business::getId)
+                .containsExactlyInAnyOrder("B001", "B004");
+        assertThat(service.searchBusinesses(absentFilter, "sUrReY")).extracting(Business::getId)
+                .containsExactlyInAnyOrder("B001", "B005");
+    }
+
+    @Test
+    void shouldMatchBothSearchFiltersIgnoringCaseAndExcludeRecordsWithMissingFields() {
+        InMemoryBusinessRepository repository = new InMemoryBusinessRepository();
+        Business noCategory = createBusiness(BusinessStatus.PENDING);
+        noCategory.setCategory(null);
+        Business noCity = createBusiness(BusinessStatus.PENDING);
+        noCity.setId("B101");
+        noCity.setCategory("Food");
+        noCity.setCity(null);
+        repository.save(noCategory);
+        repository.save(noCity);
+        BusinessService service = new BusinessService(repository);
+
+        assertThat(service.searchBusinesses("fOoD", "sUrReY")).extracting(Business::getId)
+                .containsExactly("B001");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "Retail, Surrey",
+            "Food, Victoria",
+            "Food, Langley",
+            "' Food', Surrey",
+            "Food, 'Surrey '"
+    })
+    void shouldReturnNoMatchesWhenCombinedFiltersDoNotMatch(String category, String city) {
+        BusinessService service = new BusinessService(new InMemoryBusinessRepository());
+
+        assertThat(service.searchBusinesses(category, city)).isEmpty();
+    }
+
     @Test
     void shouldGetAllBusinesses() {
 

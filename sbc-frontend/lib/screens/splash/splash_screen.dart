@@ -7,39 +7,38 @@ import '../auth/login_screen.dart';
 import '../home/home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  final AuthService? authService;
+
+  const SplashScreen({super.key, this.authService});
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  final AuthService _authService = AuthService();
+  late final AuthService _authService;
 
   @override
   void initState() {
     super.initState();
+
+    _authService = widget.authService ?? AuthService();
 
     _checkAuthentication();
   }
 
   Future<void> _checkAuthentication() async {
     // Keep the splash screen visible for 2 seconds.
-    await Future.delayed(
-      const Duration(seconds: 2),
-    );
+    await Future.delayed(const Duration(seconds: 2));
 
     if (!mounted) {
       return;
     }
 
     try {
-      final isSignedIn =
-          await _authService.isSignedIn();
+      final isSignedIn = await _authService.isSignedIn();
 
-      safePrint(
-        'SPLASH - USER SIGNED IN: $isSignedIn',
-      );
+      safePrint('SPLASH - USER SIGNED IN: $isSignedIn');
 
       if (!mounted) {
         return;
@@ -47,15 +46,11 @@ class _SplashScreenState extends State<SplashScreen> {
 
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => isSignedIn
-              ? const HomeScreen()
-              : const LoginScreen(),
+          builder: (_) => isSignedIn ? const HomeScreen() : const LoginScreen(),
         ),
       );
     } on AuthException catch (e) {
-      safePrint(
-        'SPLASH - AUTH ERROR: ${e.message}',
-      );
+      safePrint('SPLASH - AUTH ERROR: ${e.message}');
 
       if (!mounted) {
         return;
@@ -63,25 +58,19 @@ class _SplashScreenState extends State<SplashScreen> {
 
       // If authentication cannot be determined,
       // safely send the user to Login.
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => const LoginScreen(),
-        ),
-      );
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
     } catch (e) {
-      safePrint(
-        'SPLASH - UNEXPECTED ERROR: $e',
-      );
+      safePrint('SPLASH - UNEXPECTED ERROR: $e');
 
       if (!mounted) {
         return;
       }
 
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => const LoginScreen(),
-        ),
-      );
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const LoginScreen()));
     }
   }
 
@@ -93,23 +82,16 @@ class _SplashScreenState extends State<SplashScreen> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
-              mainAxisAlignment:
-                  MainAxisAlignment.center,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const AppLogo(
-                  size: 110,
-                ),
+                const AppLogo(size: 110),
 
                 const SizedBox(height: 24),
 
                 Text(
                   'Sahyadri BConnect',
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
                   textAlign: TextAlign.center,
                 ),
 
@@ -117,9 +99,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
                 Text(
                   'Connecting local businesses',
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyLarge,
+                  style: Theme.of(context).textTheme.bodyLarge,
                   textAlign: TextAlign.center,
                 ),
 

@@ -1,16 +1,32 @@
-  spring:
-    application:
-      name: sahyadri-bconnect-backend
+spring:
+  application:
+    name: sahyadri-bconnect-backend
 
-    ai:
-      mcp:
-        server:
-          protocol: STREAMABLE
+  ai:
+    mcp:
+      server:
+        protocol: STREAMABLE
 
-  server:
-    port: 8080
+  datasource:
+    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:sbc_db}
+    username: ${POSTGRES_USER:sbc_user}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
 
-  logging:
-    level:
-      root: INFO
-      com.sbc: DEBUG
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    show-sql: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+logging:
+  level:
+    root: INFO
+    com.sbc: DEBUG

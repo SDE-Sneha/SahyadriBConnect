@@ -7,7 +7,7 @@
 | Feature | SBC-101 — Persistent Database |
 | User Story | SBC-101.2 — Finalize Database Technology |
 | Date | November 30, 2026 |
-| Status | Proposed — pending final review |
+| Status | Accepted |
 | Decision | PostgreSQL 17 |
 
 ## 1. Context
@@ -130,7 +130,6 @@ The final hosting provider, instance size, backup configuration and monthly budg
 - Spring Boot managed dependency versions verified.
 - Existing application configuration reviewed.
 - Runtime database compatibility pending implementation.
-- Java 23 regression test results pending confirmation.
 
 ## 13. Next Steps
 

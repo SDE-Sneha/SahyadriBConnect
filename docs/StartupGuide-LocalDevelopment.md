@@ -52,3 +52,56 @@ Run and verify the frontend
    ☐  Flutter device and app running
    ☐  Cognito login, business directory and AI search working
    To stop foreground services, press Ctrl+C in their respective terminals.
+
+
+
+
+## Local PostgreSQL Database Setup
+
+### Configuration
+
+| Parameter | Value |
+|---|---|
+| Database engine | PostgreSQL 17 |
+| Verified version | 17.12 |
+| Container | sbc-postgres |
+| Host | localhost |
+| Port | 5432 |
+| Database | sbc_db |
+| Username | sbc_user |
+| Password | Configured in .env |
+| Storage | Persistent Docker volume |
+
+### Start PostgreSQL
+
+From the repository root:
+
+1. Start Docker Desktop.
+2. Copy `.env.example` to `.env` if it does not already exist.
+3. Configure the local database password.
+4. Run `docker compose up -d --wait postgres`.
+5. Run `docker compose ps` to verify container health.
+
+### Connect to PostgreSQL
+
+`docker compose exec postgres psql -U sbc_user -d sbc_db`
+
+### Stop PostgreSQL
+
+`docker compose stop postgres`
+
+### Verification
+
+- PostgreSQL installation and startup: PASSED
+- Container health check: PASSED
+- Database connectivity: PASSED
+- TCP login: PASSED
+- Data persistence after container recreation: PASSED
+- Verification table cleanup: PASSED
+
+Database records are retained in the persistent Docker volume.
+
+Never commit `.env` to GitHub. Do not use `docker compose down -v` unless intentionally deleting local database data.
+
+
+

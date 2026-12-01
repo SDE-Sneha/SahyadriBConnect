@@ -16,7 +16,7 @@ void main() {
   // ================================================================
   // WIDGET FINDERS
   // ================================================================
-
+  final loginScreen = find.byKey(const Key('loginScreen'));
   final emailField = find.byKey(const Key('emailField'));
 
   final passwordField = find.byKey(const Key('passwordField'));
@@ -99,7 +99,7 @@ void main() {
       tester,
     ) async {
       await pumpLogin(tester);
-
+      expect(loginScreen, findsOneWidget);
       expect(emailField, findsOneWidget);
       expect(passwordField, findsOneWidget);
       expect(loginButton, findsOneWidget);

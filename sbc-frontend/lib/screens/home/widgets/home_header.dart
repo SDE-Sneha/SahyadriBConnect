@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../theme/app_theme.dart';
@@ -6,14 +5,12 @@ import '../../../theme/app_theme.dart';
 class HomeHeader extends StatelessWidget {
   final VoidCallback onProfileTap;
 
-  const HomeHeader({
-    super.key,
-    required this.onProfileTap,
-  });
+  const HomeHeader({super.key, required this.onProfileTap});
 
   @override
   Widget build(BuildContext context) {
     return Row(
+      key: const Key('homeHeader'),
       children: [
         Expanded(
           child: Column(
@@ -21,14 +18,13 @@ class HomeHeader extends StatelessWidget {
             children: const [
               Text(
                 'Namaskar !',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: AppColors.textSecondary,
-                ),
+                key: Key('homeHeaderWelcomeText'),
+                style: TextStyle(fontSize: 15, color: AppColors.textSecondary),
               ),
               SizedBox(height: 4),
               Text(
                 'Discover Local Businesses',
+                key: Key('homeHeaderTitle'),
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
@@ -43,16 +39,12 @@ class HomeHeader extends StatelessWidget {
           width: 46,
           height: 46,
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(
-              alpha: 0.10,
-            ),
+            color: AppColors.primary.withValues(alpha: 0.10),
             shape: BoxShape.circle,
           ),
           child: IconButton(
-            icon: const Icon(
-              Icons.person_outline,
-              color: AppColors.primary,
-            ),
+            key: const Key('homeHeaderProfileButton'),
+            icon: const Icon(Icons.person_outline, color: AppColors.primary),
             onPressed: onProfileTap,
           ),
         ),

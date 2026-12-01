@@ -1,4 +1,3 @@
-
 import 'package:amplify_flutter/amplify_flutter.dart';
 import 'package:flutter/material.dart';
 
@@ -11,10 +10,7 @@ import 'forgot_password_screen.dart';
 class LoginScreen extends StatefulWidget {
   final AuthService? authService;
 
-  const LoginScreen({
-    super.key,
-    this.authService,
-  });
+  const LoginScreen({super.key, this.authService});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -56,9 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
       return 'Please enter your email';
     }
 
-    final emailRegex = RegExp(
-      r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-    );
+    final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
     if (!emailRegex.hasMatch(email)) {
       return 'Please enter a valid email';
@@ -86,11 +80,8 @@ class _LoginScreenState extends State<LoginScreen> {
   void showMessage(String message) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   // ================================================================
@@ -124,14 +115,10 @@ class _LoginScreenState extends State<LoginScreen> {
       if (isSignedIn) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (_) => const HomeScreen(),
-          ),
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
         );
       } else {
-        showMessage(
-          'Additional authentication is required.',
-        );
+        showMessage('Additional authentication is required.');
       }
     } on AuthException catch (e) {
       if (!mounted) return;
@@ -142,9 +129,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
 
-      showMessage(
-        'Unable to sign in. Please try again.',
-      );
+      showMessage('Unable to sign in. Please try again.');
     } finally {
       if (mounted) {
         setState(() {
@@ -161,22 +146,17 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: const Key('loginScreen'),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: 32,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: 440,
-              ),
+              constraints: const BoxConstraints(maxWidth: 440),
               child: Form(
                 key: _formKey,
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.stretch,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // ==============================================
                     // LOGO
@@ -187,9 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       height: 90,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(
-                          alpha: 0.08,
-                        ),
+                        color: AppColors.primary.withValues(alpha: 0.08),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
@@ -204,7 +182,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     // ==============================================
                     // APPLICATION NAME
                     // ==============================================
-
                     const Text(
                       'Sahyadri BConnect',
                       textAlign: TextAlign.center,
@@ -231,7 +208,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     // ==============================================
                     // WELCOME MESSAGE
                     // ==============================================
-
                     const Text(
                       'Welcome',
                       style: TextStyle(
@@ -245,9 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const Text(
                       'Sign in to continue to BConnect',
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                      ),
+                      style: TextStyle(color: AppColors.textSecondary),
                     ),
 
                     const SizedBox(height: 26),
@@ -255,21 +229,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     // ==============================================
                     // EMAIL FIELD
                     // ==============================================
-
                     TextFormField(
                       key: const Key('emailField'),
                       controller: emailController,
-                      keyboardType:
-                          TextInputType.emailAddress,
+                      keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autocorrect: false,
                       enabled: !isLoading,
                       decoration: const InputDecoration(
                         labelText: 'Email',
                         hintText: 'Enter your email',
-                        prefixIcon: Icon(
-                          Icons.email_outlined,
-                        ),
+                        prefixIcon: Icon(Icons.email_outlined),
                       ),
                       validator: validateEmail,
                     ),
@@ -279,7 +249,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     // ==============================================
                     // PASSWORD FIELD
                     // ==============================================
-
                     TextFormField(
                       key: const Key('passwordField'),
                       controller: passwordController,
@@ -294,13 +263,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       decoration: InputDecoration(
                         labelText: 'Password',
                         hintText: 'Enter your password',
-                        prefixIcon: const Icon(
-                          Icons.lock_outline,
-                        ),
+                        prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
-                          key: const Key(
-                            'passwordVisibilityButton',
-                          ),
+                          key: const Key('passwordVisibilityButton'),
                           tooltip: obscurePassword
                               ? 'Show password'
                               : 'Hide password',
@@ -308,8 +273,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ? null
                               : () {
                                   setState(() {
-                                    obscurePassword =
-                                        !obscurePassword;
+                                    obscurePassword = !obscurePassword;
                                   });
                                 },
                           icon: Icon(
@@ -327,13 +291,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     // ==============================================
                     // FORGOT PASSWORD
                     // ==============================================
-
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton(
-                        key: const Key(
-                          'forgotPasswordButton',
-                        ),
+                        key: const Key('forgotPasswordButton'),
                         onPressed: isLoading
                             ? null
                             : () {
@@ -345,9 +306,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                 );
                               },
-                        child: const Text(
-                          'Forgot Password?',
-                        ),
+                        child: const Text('Forgot Password?'),
                       ),
                     ),
 
@@ -356,7 +315,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     // ==============================================
                     // LOGIN BUTTON
                     // ==============================================
-
                     ElevatedButton(
                       key: const Key('loginButton'),
                       onPressed: isLoading ? null : login,
@@ -365,9 +323,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               width: 22,
                               height: 22,
                               child: CircularProgressIndicator(
-                                key: Key(
-                                  'loginLoadingIndicator',
-                                ),
+                                key: Key('loginLoadingIndicator'),
                                 strokeWidth: 2,
                               ),
                             )
@@ -385,30 +341,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     // ==============================================
                     // DIVIDER
                     // ==============================================
-
                     Row(
                       children: [
-                        Expanded(
-                          child: Divider(
-                            color: Colors.grey.shade300,
-                          ),
-                        ),
+                        Expanded(child: Divider(color: Colors.grey.shade300)),
                         const Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 14,
-                          ),
+                          padding: EdgeInsets.symmetric(horizontal: 14),
                           child: Text(
                             'OR',
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                            ),
+                            style: TextStyle(color: AppColors.textSecondary),
                           ),
                         ),
-                        Expanded(
-                          child: Divider(
-                            color: Colors.grey.shade300,
-                          ),
-                        ),
+                        Expanded(child: Divider(color: Colors.grey.shade300)),
                       ],
                     ),
 
@@ -417,7 +360,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     // ==============================================
                     // CREATE ACCOUNT BUTTON
                     // ==============================================
-
                     OutlinedButton.icon(
                       key: const Key('createAccountButton'),
                       onPressed: isLoading
@@ -426,29 +368,18 @@ class _LoginScreenState extends State<LoginScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) =>
-                                      const CreateAccountScreen(),
+                                  builder: (_) => const CreateAccountScreen(),
                                 ),
                               );
                             },
-                      icon: const Icon(
-                        Icons.person_add_outlined,
-                      ),
-                      label: const Text(
-                        'CREATE ACCOUNT',
-                      ),
+                      icon: const Icon(Icons.person_add_outlined),
+                      label: const Text('CREATE ACCOUNT'),
                       style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(
-                          double.infinity,
-                          52,
-                        ),
+                        minimumSize: const Size(double.infinity, 52),
                         foregroundColor: AppColors.primary,
-                        side: const BorderSide(
-                          color: AppColors.primary,
-                        ),
+                        side: const BorderSide(color: AppColors.primary),
                         shape: RoundedRectangleBorder(
-                          borderRadius:
-                              BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
                     ),
@@ -458,7 +389,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     // ==============================================
                     // FOOTER
                     // ==============================================
-
                     const Text(
                       'Discover • Connect • Grow',
                       textAlign: TextAlign.center,

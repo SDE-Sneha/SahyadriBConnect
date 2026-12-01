@@ -1,20 +1,11 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../config/backend_config.dart';
+
 class McpService {
-  static String get baseUrl {
-    if (kIsWeb) {
-      return 'http://localhost:8080';
-    }
-
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8080';
-    }
-
-    return 'http://localhost:8080';
-  }
+  static String get baseUrl => BackendConfig.baseUrl;
 
   String? _sessionId;
 
@@ -32,10 +23,7 @@ class McpService {
         'params': {
           'protocolVersion': '2025-06-18',
           'capabilities': {},
-          'clientInfo': {
-            'name': 'sahyadri-bconnect',
-            'version': '1.0.0',
-          },
+          'clientInfo': {'name': 'sahyadri-bconnect', 'version': '1.0.0'},
         },
       }),
     );
@@ -86,11 +74,7 @@ class McpService {
       return [];
     }
 
-    return tools
-        .map(
-          (tool) => Map<String, dynamic>.from(tool as Map),
-        )
-        .toList();
+    return tools.map((tool) => Map<String, dynamic>.from(tool as Map)).toList();
   }
 
   // Generic MCP tool execution
@@ -105,10 +89,7 @@ class McpService {
         'jsonrpc': '2.0',
         'id': DateTime.now().millisecondsSinceEpoch,
         'method': 'tools/call',
-        'params': {
-          'name': toolName,
-          'arguments': arguments,
-        },
+        'params': {'name': toolName, 'arguments': arguments},
       }),
     );
 
@@ -149,70 +130,48 @@ class McpService {
 
   // Convenience method for get_business
   Future<Map<String, dynamic>> getBusiness(String id) async {
-    final result = await callTool(
-      'get_business',
-      {
-        'id': id,
-      },
-    );
+    final result = await callTool('get_business', {'id': id});
 
     return Map<String, dynamic>.from(result as Map);
   }
 
-  Future<List<dynamic>> getBusinessesByCategory(
-  String category,
-    ) async {
-      final result = await callTool(
-        'get_businesses_by_category',
-        {
-          'category': category,
-        },
-      );
-
-      if (result is List) {
-        return result;
-      }
-
-      if (result is Map &&
-          result['businesses'] is List) {
-        return result['businesses'] as List;
-      }
-
-      if (result is Map &&
-          result['results'] is List) {
-        return result['results'] as List;
-      }
-
-      return [];
-    }
-        
-  Future<List<dynamic>> getBusinessesByCity(
-    String city,
-  ) async {
-    final result = await callTool(
-      'get_businesses_by_city',
-      {
-        'city': city,
-      },
-    );
+  Future<List<dynamic>> getBusinessesByCategory(String category) async {
+    final result = await callTool('get_businesses_by_category', {
+      'category': category,
+    });
 
     if (result is List) {
       return result;
     }
 
-    if (result is Map &&
-        result['businesses'] is List) {
+    if (result is Map && result['businesses'] is List) {
       return result['businesses'] as List;
     }
 
-    if (result is Map &&
-        result['results'] is List) {
+    if (result is Map && result['results'] is List) {
       return result['results'] as List;
     }
 
     return [];
   }
 
+  Future<List<dynamic>> getBusinessesByCity(String city) async {
+    final result = await callTool('get_businesses_by_city', {'city': city});
+
+    if (result is List) {
+      return result;
+    }
+
+    if (result is Map && result['businesses'] is List) {
+      return result['businesses'] as List;
+    }
+
+    if (result is Map && result['results'] is List) {
+      return result['results'] as List;
+    }
+
+    return [];
+  }
 
   Map<String, String> _headers() {
     final headers = <String, String>{
@@ -227,12 +186,8 @@ class McpService {
     return headers;
   }
 
-  void _checkResponse(
-    http.Response response,
-    String operation,
-  ) {
-    if (response.statusCode < 200 ||
-        response.statusCode >= 300) {
+  void _checkResponse(http.Response response, String operation) {
+    if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(
         'MCP $operation failed: '
         '${response.statusCode} ${response.body}',
@@ -240,23 +195,18 @@ class McpService {
     }
   }
 
-  Map<String, dynamic> _parseResponse(
-    http.Response response,
-  ) {
+  Map<String, dynamic> _parseResponse(http.Response response) {
     if (response.body.isEmpty) {
       return {};
     }
 
-    final contentType =
-        response.headers['content-type'] ?? '';
+    final contentType = response.headers['content-type'] ?? '';
 
     if (contentType.contains('text/event-stream')) {
       return _parseSse(response.body);
     }
 
-    return Map<String, dynamic>.from(
-      jsonDecode(response.body) as Map,
-    );
+    return Map<String, dynamic>.from(jsonDecode(response.body) as Map);
   }
 
   Map<String, dynamic> _parseSse(String body) {
@@ -265,9 +215,7 @@ class McpService {
         final data = line.substring(5).trim();
 
         if (data.isNotEmpty) {
-          return Map<String, dynamic>.from(
-            jsonDecode(data) as Map,
-          );
+          return Map<String, dynamic>.from(jsonDecode(data) as Map);
         }
       }
     }

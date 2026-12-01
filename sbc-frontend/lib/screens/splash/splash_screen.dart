@@ -77,6 +77,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: const Key('splashScreen'),
       body: SafeArea(
         child: Center(
           child: Padding(

@@ -2,13 +2,13 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../config/backend_config.dart';
 import '../../services/auth_service.dart';
 
 class ApiClient {
   final AuthService _authService = AuthService();
 
-  // Android emulator -> Mac localhost
-  static const String baseUrl = 'http://10.0.2.2:8080';
+  static String get baseUrl => BackendConfig.baseUrl;
 
   Future<Map<String, String>> _headers() async {
     final token = await _authService.getIdToken();
@@ -36,10 +36,7 @@ class ApiClient {
     return _handleResponse(response);
   }
 
-  Future<dynamic> post(
-    String path,
-    Map<String, dynamic> body,
-  ) async {
+  Future<dynamic> post(String path, Map<String, dynamic> body) async {
     final response = await http.post(
       Uri.parse('$baseUrl$path'),
       headers: await _headers(),
@@ -49,10 +46,7 @@ class ApiClient {
     return _handleResponse(response);
   }
 
-  Future<dynamic> put(
-    String path,
-    Map<String, dynamic> body,
-  ) async {
+  Future<dynamic> put(String path, Map<String, dynamic> body) async {
     final response = await http.put(
       Uri.parse('$baseUrl$path'),
       headers: await _headers(),

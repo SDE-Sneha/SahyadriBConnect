@@ -7,18 +7,12 @@ import '../../theme/app_theme.dart';
 class BusinessDetailsScreen extends StatelessWidget {
   final Business business;
 
-  const BusinessDetailsScreen({
-    super.key,
-    required this.business,
-  });
+  const BusinessDetailsScreen({super.key, required this.business});
 
   Future<void> _callBusiness() async {
     if (business.phone.isEmpty) return;
 
-    final uri = Uri(
-      scheme: 'tel',
-      path: business.phone,
-    );
+    final uri = Uri(scheme: 'tel', path: business.phone);
 
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
@@ -28,10 +22,7 @@ class BusinessDetailsScreen extends StatelessWidget {
   Future<void> _emailBusiness() async {
     if (business.email.isEmpty) return;
 
-    final uri = Uri(
-      scheme: 'mailto',
-      path: business.email,
-    );
+    final uri = Uri(scheme: 'mailto', path: business.email);
 
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
@@ -43,24 +34,21 @@ class BusinessDetailsScreen extends StatelessWidget {
 
     var url = business.website.trim();
 
-    if (!url.startsWith('http://') &&
-        !url.startsWith('https://')) {
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
       url = 'https://$url';
     }
 
     final uri = Uri.parse(url);
 
     if (await canLaunchUrl(uri)) {
-      await launchUrl(
-        uri,
-        mode: LaunchMode.externalApplication,
-      );
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: const Key('businessDetailScreen'),
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.background,
@@ -68,20 +56,20 @@ class BusinessDetailsScreen extends StatelessWidget {
         title: const Text('Business Details'),
       ),
       body: SingleChildScrollView(
+        key: const Key('businessDetailScrollView'),
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Business header
             Container(
+              key: const Key('businessDetailHeader'),
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: AppColors.card,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: AppColors.border,
-                ),
+                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 children: [
@@ -89,9 +77,7 @@ class BusinessDetailsScreen extends StatelessWidget {
                     width: 72,
                     height: 72,
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(
-                        alpha: 0.10,
-                      ),
+                      color: AppColors.primary.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(18),
                     ),
                     child: const Icon(
@@ -105,6 +91,7 @@ class BusinessDetailsScreen extends StatelessWidget {
 
                   Text(
                     business.name,
+                    key: const Key('businessDetailName'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 24,
@@ -117,6 +104,7 @@ class BusinessDetailsScreen extends StatelessWidget {
 
                   Text(
                     business.category,
+                    key: const Key('businessDetailCategory'),
                     style: const TextStyle(
                       fontSize: 15,
                       color: AppColors.primary,
@@ -128,9 +116,8 @@ class BusinessDetailsScreen extends StatelessWidget {
 
                   Text(
                     '${business.city}, ${business.province}',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                    ),
+                    key: const Key('businessDetailLocation'),
+                    style: const TextStyle(color: AppColors.textSecondary),
                   ),
                 ],
               ),
@@ -154,6 +141,7 @@ class BusinessDetailsScreen extends StatelessWidget {
               business.description.isEmpty
                   ? 'No description available.'
                   : business.description,
+              key: const Key('businessDetailDescription'),
               style: const TextStyle(
                 fontSize: 15,
                 height: 1.5,
@@ -176,18 +164,21 @@ class BusinessDetailsScreen extends StatelessWidget {
             const SizedBox(height: 12),
 
             _ContactItem(
+              key: const Key('businessDetailPhone'),
               icon: Icons.phone_outlined,
               title: 'Phone',
               value: business.phone,
             ),
 
             _ContactItem(
+              key: const Key('businessDetailEmail'),
               icon: Icons.email_outlined,
               title: 'Email',
               value: business.email,
             ),
 
             _ContactItem(
+              key: const Key('businessDetailWebsite'),
               icon: Icons.language,
               title: 'Website',
               value: business.website,
@@ -200,9 +191,8 @@ class BusinessDetailsScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: business.phone.isEmpty
-                        ? null
-                        : _callBusiness,
+                    key: const Key('businessDetailCallButton'),
+                    onPressed: business.phone.isEmpty ? null : _callBusiness,
                     icon: const Icon(Icons.phone),
                     label: const Text('Call'),
                   ),
@@ -212,9 +202,8 @@ class BusinessDetailsScreen extends StatelessWidget {
 
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: business.website.isEmpty
-                        ? null
-                        : _openWebsite,
+                    key: const Key('businessDetailWebsiteButton'),
+                    onPressed: business.website.isEmpty ? null : _openWebsite,
                     icon: const Icon(Icons.language),
                     label: const Text('Website'),
                   ),
@@ -228,9 +217,8 @@ class BusinessDetailsScreen extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: business.email.isEmpty
-                    ? null
-                    : _emailBusiness,
+                key: const Key('businessDetailEmailButton'),
+                onPressed: business.email.isEmpty ? null : _emailBusiness,
                 icon: const Icon(Icons.email_outlined),
                 label: const Text('Email'),
               ),
@@ -250,6 +238,7 @@ class _ContactItem extends StatelessWidget {
   final String value;
 
   const _ContactItem({
+    super.key,
     required this.icon,
     required this.title,
     required this.value,
@@ -266,11 +255,7 @@ class _ContactItem extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            icon,
-            color: AppColors.primary,
-            size: 22,
-          ),
+          Icon(icon, color: AppColors.primary, size: 22),
 
           const SizedBox(width: 14),
 

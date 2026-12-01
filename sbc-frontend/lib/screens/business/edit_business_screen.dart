@@ -6,19 +6,13 @@ import '../../services/business_service.dart';
 class EditBusinessScreen extends StatefulWidget {
   final Business business;
 
-  const EditBusinessScreen({
-    super.key,
-    required this.business,
-  });
+  const EditBusinessScreen({super.key, required this.business});
 
   @override
-  State<EditBusinessScreen> createState() =>
-      _EditBusinessScreenState();
+  State<EditBusinessScreen> createState() => _EditBusinessScreenState();
 }
 
-class _EditBusinessScreenState
-    extends State<EditBusinessScreen> {
-
+class _EditBusinessScreenState extends State<EditBusinessScreen> {
   final BusinessService _businessService = BusinessService();
 
   final _formKey = GlobalKey<FormState>();
@@ -40,29 +34,21 @@ class _EditBusinessScreenState
 
     final business = widget.business;
 
-    _nameController =
-        TextEditingController(text: business.name);
+    _nameController = TextEditingController(text: business.name);
 
-    _categoryController =
-        TextEditingController(text: business.category);
+    _categoryController = TextEditingController(text: business.category);
 
-    _descriptionController =
-        TextEditingController(text: business.description);
+    _descriptionController = TextEditingController(text: business.description);
 
-    _cityController =
-        TextEditingController(text: business.city);
+    _cityController = TextEditingController(text: business.city);
 
-    _provinceController =
-        TextEditingController(text: business.province);
+    _provinceController = TextEditingController(text: business.province);
 
-    _phoneController =
-        TextEditingController(text: business.phone);
+    _phoneController = TextEditingController(text: business.phone);
 
-    _emailController =
-        TextEditingController(text: business.email);
+    _emailController = TextEditingController(text: business.email);
 
-    _websiteController =
-        TextEditingController(text: business.website);
+    _websiteController = TextEditingController(text: business.website);
   }
 
   @override
@@ -89,8 +75,7 @@ class _EditBusinessScreenState
     });
 
     try {
-      final updatedBusiness =
-          await _businessService.updateBusiness(
+      final updatedBusiness = await _businessService.updateBusiness(
         id: widget.business.id,
         name: _nameController.text.trim(),
         category: _categoryController.text.trim(),
@@ -106,6 +91,7 @@ class _EditBusinessScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
+          key: Key('editBusinessSuccessSnackBar'),
           content: Text('Business updated successfully'),
         ),
       );
@@ -116,6 +102,7 @@ class _EditBusinessScreenState
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          key: const Key('editBusinessErrorSnackBar'),
           content: Text('Unable to update business: $e'),
         ),
       );
@@ -138,15 +125,16 @@ class _EditBusinessScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Edit Business'),
-      ),
+      key: const Key('editBusinessScreen'),
+      appBar: AppBar(title: const Text('Edit Business')),
       body: Form(
         key: _formKey,
         child: ListView(
+          key: const Key('editBusinessScrollView'),
           padding: const EdgeInsets.all(16),
           children: [
             TextFormField(
+              key: const Key('editBusinessNameField'),
               controller: _nameController,
               decoration: _inputDecoration('Business Name'),
               textInputAction: TextInputAction.next,
@@ -161,6 +149,7 @@ class _EditBusinessScreenState
             const SizedBox(height: 16),
 
             TextFormField(
+              key: const Key('editBusinessCategoryField'),
               controller: _categoryController,
               decoration: _inputDecoration('Category'),
               textInputAction: TextInputAction.next,
@@ -175,6 +164,7 @@ class _EditBusinessScreenState
             const SizedBox(height: 16),
 
             TextFormField(
+              key: const Key('editBusinessDescriptionField'),
               controller: _descriptionController,
               decoration: _inputDecoration('Description'),
               maxLines: 3,
@@ -183,6 +173,7 @@ class _EditBusinessScreenState
             const SizedBox(height: 16),
 
             TextFormField(
+              key: const Key('editBusinessCityField'),
               controller: _cityController,
               decoration: _inputDecoration('City'),
               textInputAction: TextInputAction.next,
@@ -197,6 +188,7 @@ class _EditBusinessScreenState
             const SizedBox(height: 16),
 
             TextFormField(
+              key: const Key('editBusinessProvinceField'),
               controller: _provinceController,
               decoration: _inputDecoration('Province'),
               textInputAction: TextInputAction.next,
@@ -211,6 +203,7 @@ class _EditBusinessScreenState
             const SizedBox(height: 16),
 
             TextFormField(
+              key: const Key('editBusinessPhoneField'),
               controller: _phoneController,
               decoration: _inputDecoration('Phone'),
               keyboardType: TextInputType.phone,
@@ -220,6 +213,7 @@ class _EditBusinessScreenState
             const SizedBox(height: 16),
 
             TextFormField(
+              key: const Key('editBusinessEmailField'),
               controller: _emailController,
               decoration: _inputDecoration('Email'),
               keyboardType: TextInputType.emailAddress,
@@ -238,6 +232,7 @@ class _EditBusinessScreenState
             const SizedBox(height: 16),
 
             TextFormField(
+              key: const Key('editBusinessWebsiteField'),
               controller: _websiteController,
               decoration: _inputDecoration('Website'),
               keyboardType: TextInputType.url,
@@ -248,12 +243,14 @@ class _EditBusinessScreenState
             SizedBox(
               height: 50,
               child: ElevatedButton(
+                key: const Key('editBusinessSaveButton'),
                 onPressed: _isSaving ? null : _saveBusiness,
                 child: _isSaving
                     ? const SizedBox(
                         height: 22,
                         width: 22,
                         child: CircularProgressIndicator(
+                          key: Key('editBusinessLoadingIndicator'),
                           strokeWidth: 2,
                         ),
                       )

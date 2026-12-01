@@ -1,25 +1,14 @@
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../config/backend_config.dart';
+
 class AiService {
-  static String get baseUrl {
-    if (kIsWeb) {
-      return 'http://localhost:8080';
-    }
-
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:8080';
-    }
-
-    return 'http://localhost:8080';
-  }
+  static String get baseUrl => BackendConfig.baseUrl;
 
   Future<String> chat(String message) async {
     final response = await http.post(
       Uri.parse('$baseUrl/api/ai/chat'),
-      headers: {
-        'Content-Type': 'text/plain',
-      },
+      headers: {'Content-Type': 'text/plain'},
       body: message,
     );
 

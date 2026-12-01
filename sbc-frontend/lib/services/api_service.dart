@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../config/backend_config.dart';
 import '../models/bconnect_user.dart';
 import '../models/business.dart';
 import 'auth_service.dart';
@@ -9,8 +10,7 @@ import 'auth_service.dart';
 class ApiService {
   final AuthService _authService = AuthService();
 
-  // Android emulator -> Mac host
-  static const String baseUrl = 'http://10.0.2.2:8080';
+  static String get baseUrl => BackendConfig.baseUrl;
 
   Future<BConnectUser> getCurrentUser() async {
     final accessToken = await _authService.getAccessToken();
@@ -35,10 +35,7 @@ class ApiService {
     );
   }
 
-  Future<List<Business>> getBusinesses({
-    String? category,
-    String? city,
-  }) async {
+  Future<List<Business>> getBusinesses({String? category, String? city}) async {
     final queryParameters = <String, String>{};
 
     if (category != null && category.isNotEmpty) {
@@ -50,25 +47,19 @@ class ApiService {
     }
 
     final uri = Uri.parse('$baseUrl/api/businesses').replace(
-      queryParameters:
-          queryParameters.isEmpty ? null : queryParameters,
+      queryParameters: queryParameters.isEmpty ? null : queryParameters,
     );
 
     final response = await http.get(
       uri,
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: {'Content-Type': 'application/json'},
     );
 
     if (response.statusCode == 200) {
       final json = jsonDecode(response.body);
 
       return (json as List)
-          .map(
-            (item) =>
-                Business.fromJson(item as Map<String, dynamic>),
-          )
+          .map((item) => Business.fromJson(item as Map<String, dynamic>))
           .toList();
     }
 
@@ -82,14 +73,11 @@ class ApiService {
   Future<Business> getBusiness(String id) async {
     final response = await http.get(
       Uri.parse('$baseUrl/api/businesses/$id'),
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: {'Content-Type': 'application/json'},
     );
 
     if (response.statusCode == 200) {
-      final json =
-          jsonDecode(response.body) as Map<String, dynamic>;
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
 
       return Business.fromJson(json);
     }
@@ -100,6 +88,7 @@ class ApiService {
       'Body: ${response.body}',
     );
   }
+
   Future<Business> createBusiness({
     required String name,
     required String category,
@@ -130,10 +119,8 @@ class ApiService {
       }),
     );
 
-    if (response.statusCode == 200 ||
-        response.statusCode == 201) {
-      final json =
-          jsonDecode(response.body) as Map<String, dynamic>;
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
 
       return Business.fromJson(json);
     }
@@ -160,10 +147,7 @@ class ApiService {
       final json = jsonDecode(response.body);
 
       return (json as List)
-          .map(
-            (item) =>
-                Business.fromJson(item as Map<String, dynamic>),
-          )
+          .map((item) => Business.fromJson(item as Map<String, dynamic>))
           .toList();
     }
 

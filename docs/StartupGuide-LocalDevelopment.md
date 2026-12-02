@@ -1,30 +1,24 @@
-Local application startup
-Sahyadri BConnect | Spring Boot + Flutter + Ollama
-Start Ollama, then the backend, then the frontend. Keep each service running in its own terminal.
-1. Start Ollama — Terminal 1
-   On your Mac, start the local AI server. Skip the serve command if Ollama is already running.
-   ollama serve
-   In another terminal, verify the model and server:
-   ollama list
-   curl http://localhost:11434/api/tags
-   If llama3.2 is missing, download it once:
-   ollama pull llama3.2
-2. Start Spring Boot — Terminal 2
-   Open the cloned SahyadriBConnect repository in IntelliJ. From its root directory:
-   cd sbc-backend
-   java -version
-   ./mvnw spring-boot:run
-   Previous configuration: JDK 23, Java 21 compilation target. If needed, import sbc-backend/pom.xml as a Maven project.
-   For a full build and test run, use ./mvnw clean install. If the wrapper is unavailable, use mvn spring-boot:run with Maven installed.
-   Expected result: Tomcat starts on port 8080. Backend: http://localhost:8080.
-3. Locate the Flutter project — Terminal 3
-   From the repository root, locate the directory containing pubspec.yaml:
-   find . -name pubspec.yaml
-   Change into that directory. The exact frontend folder name after repository reorganization has not been confirmed.
-   flutter pub get
-   flutter devices
+# Local application startup
 
-Run and verify the frontend
+## PostgreSQL and Spring Boot
+
+1. Start Docker Desktop and use JDK 23.
+2. If the root `.env` is missing, copy `.env.example` to `.env`. Set `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_PORT` for your local database. Use shell-compatible assignments and single-quote passwords with special characters. Keep `.env` out of Git.
+3. From the repository root, start PostgreSQL with `docker compose up -d --wait postgres`. For an existing volume, `.env` must match the database and role already initialized in PostgreSQL.
+4. Run `./sbc-backend/start-local.sh` from the repository root, or invoke the script by its path from any directory. It loads the root `.env`, selects the `local` profile, and honors any exported `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` overrides. The backend listens on port 8080.
+
+## Automated backend tests
+
+With Docker running, execute `./mvnw clean verify` from `sbc-backend`. The integration tests start their own PostgreSQL 17 container. Local database credentials are unnecessary.
+
+## Production profile
+
+Set `SPRING_PROFILES_ACTIVE=prod` and supply `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` through the deployment environment before starting the packaged application.
+
+## Run and verify the frontend
+
+For local AI functionality, start `ollama serve` in a separate terminal. Run `ollama pull llama3.2` if the model is missing. For the frontend, run `flutter pub get` from `sbc-frontend` before selecting a device.
+
 4. Choose a Flutter device
    Android: start Pixel_10_Pro in Android Studio or IntelliJ Device Manager. Use the device ID shown by flutter devices.
    flutter run -d emulator-5554
@@ -52,56 +46,3 @@ Run and verify the frontend
    ☐  Flutter device and app running
    ☐  Cognito login, business directory and AI search working
    To stop foreground services, press Ctrl+C in their respective terminals.
-
-
-
-
-## Local PostgreSQL Database Setup
-
-### Configuration
-
-| Parameter | Value |
-|---|---|
-| Database engine | PostgreSQL 17 |
-| Verified version | 17.12 |
-| Container | sbc-postgres |
-| Host | localhost |
-| Port | 5432 |
-| Database | sbc_db |
-| Username | sbc_user |
-| Password | Configured in .env |
-| Storage | Persistent Docker volume |
-
-### Start PostgreSQL
-
-From the repository root:
-
-1. Start Docker Desktop.
-2. Copy `.env.example` to `.env` if it does not already exist.
-3. Configure the local database password.
-4. Run `docker compose up -d --wait postgres`.
-5. Run `docker compose ps` to verify container health.
-
-### Connect to PostgreSQL
-
-`docker compose exec postgres psql -U sbc_user -d sbc_db`
-
-### Stop PostgreSQL
-
-`docker compose stop postgres`
-
-### Verification
-
-- PostgreSQL installation and startup: PASSED
-- Container health check: PASSED
-- Database connectivity: PASSED
-- TCP login: PASSED
-- Data persistence after container recreation: PASSED
-- Verification table cleanup: PASSED
-
-Database records are retained in the persistent Docker volume.
-
-Never commit `.env` to GitHub. Do not use `docker compose down -v` unless intentionally deleting local database data.
-
-
-

@@ -1,12 +1,12 @@
 package com.sbc.persistence.entity;
 
+import com.sbc.PostgresIntegrationTest;
 import com.sbc.model.BusinessStatus;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.metamodel.EntityType;
 import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -15,7 +15,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-@SpringBootTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
+@PostgresIntegrationTest
 @Transactional
 class EntityPersistenceIntegrationTest {
 

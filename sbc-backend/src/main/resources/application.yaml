@@ -8,21 +8,16 @@ spring:
       server:
         protocol: STREAMABLE
 
-  datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5432/sbc_db}
-    username: ${SPRING_DATASOURCE_USERNAME:sbc_user}
-    password: ${SPRING_DATASOURCE_PASSWORD}
-    driver-class-name: org.postgresql.Driver
-
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: validate
     open-in-view: false
     show-sql: false
 
   flyway:
     enabled: true
     locations: classpath:db/migration
+    validate-on-migrate: true
 
 server:
   port: 8080
@@ -30,4 +25,4 @@ server:
 logging:
   level:
     root: INFO
-    com.sbc: DEBUG
+    com.sbc: INFO

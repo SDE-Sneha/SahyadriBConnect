@@ -1,9 +1,9 @@
 package com.sbc.api;
 
+import com.sbc.PostgresIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -16,7 +16,7 @@ import com.sbc.repository.InMemoryBusinessRepository;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-@SpringBootTest
+@PostgresIntegrationTest
 class BusinessControllerIntegrationTest {
 
     private MockMvc mockMvc;

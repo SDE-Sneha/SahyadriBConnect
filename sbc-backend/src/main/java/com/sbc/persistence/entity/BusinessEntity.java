@@ -128,6 +128,11 @@ public class BusinessEntity {
         this.updatedAt = Instant.now();
     }
 
+    public void markAggregateUpdated() {
+        Instant now = Instant.now();
+        updatedAt = now.isAfter(updatedAt) ? now : updatedAt.plusNanos(1);
+    }
+
     public UUID getId() {
         return id;
     }

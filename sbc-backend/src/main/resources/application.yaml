@@ -1,3 +1,4 @@
+
 spring:
   application:
     name: sahyadri-bconnect-backend
@@ -8,9 +9,9 @@ spring:
         protocol: STREAMABLE
 
   datasource:
-    url: jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:sbc_db}
-    username: ${POSTGRES_USER:sbc_user}
-    password: ${POSTGRES_PASSWORD}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5432/sbc_db}
+    username: ${SPRING_DATASOURCE_USERNAME:sbc_user}
+    password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:

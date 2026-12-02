@@ -33,5 +33,14 @@ public interface BusinessJpaRepository extends JpaRepository<BusinessEntity, UUI
             """)
     List<BusinessEntity> findPublicBusinesses(@Param("category") String category, @Param("city") String city);
 
+    @Query("""
+            select b from BusinessEntity b
+            where b.status = com.sbc.model.BusinessStatus.PENDING and b.deletedAt is null
+            order by b.statusChangedAt, b.id
+            """)
+    List<BusinessEntity> findPendingForModeration();
+
+    Optional<BusinessEntity> findByIdAndDeletedAtIsNull(UUID id);
+
     Optional<BusinessEntity> findByIdAndOwner_IdAndDeletedAtIsNull(UUID id, UUID ownerId);
 }

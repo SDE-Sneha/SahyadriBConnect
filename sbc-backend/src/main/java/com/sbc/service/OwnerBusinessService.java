@@ -1,8 +1,8 @@
 package com.sbc.service;
 
-import java.net.URI;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import com.sbc.dto.OwnerBusinessRequest;
@@ -48,12 +48,13 @@ public class OwnerBusinessService {
     private final BusinessStatusHistoryJpaRepository history;
     private final AuditLogJpaRepository audit;
     private final BusinessEntityMapper mapper;
+    private final BusinessStatusRecorder recorder;
     private final String policyVersion;
 
     public OwnerBusinessService(AuthenticatedUserResolver users, CognitoAccountVerifier accounts,
                                 BusinessJpaRepository businesses, CategoryJpaRepository categories,
                                 BusinessLocationJpaRepository locations, BusinessStatusHistoryJpaRepository history,
-                                AuditLogJpaRepository audit, BusinessEntityMapper mapper,
+                                AuditLogJpaRepository audit, BusinessEntityMapper mapper, BusinessStatusRecorder recorder,
                                 @Value("${sbc.publication.policy-version}") String policyVersion) {
         Assert.hasText(policyVersion, "A publication policy version is required");
         this.users = users;
@@ -64,6 +65,7 @@ public class OwnerBusinessService {
         this.history = history;
         this.audit = audit;
         this.mapper = mapper;
+        this.recorder = recorder;
         this.policyVersion = policyVersion;
     }
 
@@ -87,30 +89,48 @@ public class OwnerBusinessService {
 
     @Transactional
     public Result update(Jwt jwt, UUID id, OwnerBusinessRequest.Update request) {
-        BusinessEntity business = ownedBusiness(resolveOwner(jwt), id, request.expectedVersion());
-        if (business.getStatus() == BusinessStatus.APPROVED) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Approved listings require review after editing");
-        }
-
+        UserEntity owner = resolveOwner(jwt);
+        BusinessEntity business = ownedBusiness(owner, id, request.expectedVersion());
         OwnerBusinessRequest listing = request.listing();
         CategoryEntity category = categoryFor(listing);
+        var primary = business.getLocations().stream()
+                .filter(BusinessLocationEntity::isPrimary)
+                .findFirst();
+
+        if (primary.isPresent() && matchesPublication(business, primary.get(), listing)) {
+            return toResult(business);
+        }
+        BusinessStatus previous = business.getStatus();
+        if (previous == BusinessStatus.SUSPENDED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Suspended listings cannot be edited");
+        }
+        if (!request.publicationConsent() || !policyVersion.equals(request.publicationPolicyVersion())) {
+            throw new ResponseStatusException(
+                    previous == BusinessStatus.APPROVED ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST,
+                    "Explicit consent to the current publication policy is required for changed public fields");
+        }
+
         applyDetails(business, listing);
+        business.refreshPublicationConsent(Instant.now(), policyVersion);
+        if (previous == BusinessStatus.APPROVED) {
+            business.changeStatus(BusinessStatus.PENDING);
+        }
         List.copyOf(business.getCategories()).stream()
                 .filter(existing -> !existing.getId().equals(category.getId()))
                 .forEach(business::removeCategory);
         business.addCategory(category);
-
-        BusinessLocationEntity primary = business.getLocations().stream()
-                .filter(BusinessLocationEntity::isPrimary)
-                .findFirst()
-                .orElseGet(() -> locations.save(
-                        business.addLocation(listing.countryCode(), listing.region(), listing.city(), true)));
-        primary.setCity(listing.city());
-        primary.setRegion(listing.region());
-        primary.setCountryCode(listing.countryCode());
-
         business.markAggregateUpdated();
         businesses.flush();
+
+        BusinessLocationEntity location = primary.orElseGet(() -> locations.save(
+                business.addLocation(listing.countryCode(), listing.region(), listing.city(), true)));
+        location.setCity(listing.city());
+        location.setRegion(listing.region());
+        location.setCountryCode(listing.countryCode());
+
+        if (previous == BusinessStatus.APPROVED) {
+            recorder.record(business, owner, previous, null, "BUSINESS_RETURNED_FOR_REVIEW");
+        }
         return toResult(business);
     }
 
@@ -146,25 +166,28 @@ public class OwnerBusinessService {
         String phone = optionalContact(request.phone());
         String email = optionalContact(request.email());
         String website = optionalContact(request.website());
-        if (phone == null && email == null && website == null) {
-            throw badRequest("At least one contact method is required");
-        }
-        if (website != null) {
-            try {
-                URI uri = URI.create(website);
-                if (uri.getHost() == null || uri.getUserInfo() != null
-                        || !("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))) {
-                    throw badRequest("Website must be an HTTP or HTTPS URL");
-                }
-            } catch (IllegalArgumentException invalid) {
-                throw badRequest("Website must be an HTTP or HTTPS URL");
-            }
+        if (!BusinessPublication.validContact(phone, email, website)) {
+            throw badRequest("A contact method is required, and any website must be an HTTP or HTTPS URL");
         }
         business.setName(request.name());
         business.setDescription(request.description());
         business.setPhone(phone);
         business.setEmail(email);
         business.setWebsite(website);
+    }
+
+    private boolean matchesPublication(BusinessEntity business, BusinessLocationEntity primary,
+                                       OwnerBusinessRequest request) {
+        return Objects.equals(business.getName(), request.name())
+                && Objects.equals(business.getDescription(), request.description())
+                && Objects.equals(business.getPhone(), optionalContact(request.phone()))
+                && Objects.equals(business.getEmail(), optionalContact(request.email()))
+                && Objects.equals(business.getWebsite(), optionalContact(request.website()))
+                && business.getCategories().size() == 1
+                && business.getCategories().stream().anyMatch(category -> category.getId().equals(request.categoryId()))
+                && Objects.equals(primary.getCity(), request.city())
+                && Objects.equals(primary.getRegion(), request.region())
+                && Objects.equals(primary.getCountryCode(), request.countryCode());
     }
 
     private String optionalContact(String value) {

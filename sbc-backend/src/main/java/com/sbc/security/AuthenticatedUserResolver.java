@@ -18,6 +18,13 @@ public class AuthenticatedUserResolver {
         this.users = users;
     }
 
+    public void requireAvailableForRead(Jwt verifiedJwt) {
+        if (users.existsByCognitoIssuerAndCognitoSubjectAndDeletionStartedAtIsNotNull(
+                verifiedJwt.getIssuer().toString(), verifiedJwt.getSubject())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account unavailable");
+        }
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public UserEntity resolve(Jwt verifiedJwt) {
         String issuer = verifiedJwt.getIssuer().toString();

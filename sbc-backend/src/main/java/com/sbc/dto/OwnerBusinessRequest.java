@@ -24,5 +24,6 @@ public record OwnerBusinessRequest(
                          boolean publicationConsent, @NotBlank String publicationPolicyVersion) {}
 
     public record Update(@NotNull @Valid OwnerBusinessRequest listing,
-                         @NotNull @PositiveOrZero Long expectedVersion) {}
+                         @NotNull @PositiveOrZero Long expectedVersion,
+                         boolean publicationConsent, String publicationPolicyVersion) {}
 }

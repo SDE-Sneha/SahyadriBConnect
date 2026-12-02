@@ -194,6 +194,11 @@ public class BusinessEntity {
         }
     }
 
+    public void refreshPublicationConsent(Instant consentedAt, String policyVersion) {
+        publicationConsentedAt = Objects.requireNonNull(consentedAt);
+        publicationPolicyVersion = Objects.requireNonNull(policyVersion);
+    }
+
     public Instant getPublicationConsentedAt() {
         return publicationConsentedAt;
     }

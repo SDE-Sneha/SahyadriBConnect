@@ -2,6 +2,7 @@ package com.sbc.config;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +20,7 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import com.sbc.PostgresIntegrationTest;
 import com.sbc.model.BusinessStatus;
+import com.sbc.persistence.repository.AuditLogJpaRepository;
 import com.sbc.persistence.repository.BusinessJpaRepository;
 import com.sbc.persistence.repository.BusinessStatusHistoryJpaRepository;
 import com.sbc.persistence.repository.CategoryJpaRepository;
@@ -54,6 +56,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -65,10 +68,13 @@ import static org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppC
         "sbc.owner-writes.enabled=true",
         "sbc.cognito.issuer=https://cognito.example.test/pool",
         "sbc.cognito.client-id=test-client",
+        "sbc.cognito.moderator-group=test-directory-moderators",
         "sbc.publication.policy-version=test-policy-v1"
 })
 class OwnerBusinessIntegrationTest {
 
+    private static final String ADMIN = "/api/admin/businesses";
+    private static final String GROUP = "test-directory-moderators";
     private static final String API = "/api/owner/businesses";
     private static final String ISSUER = "https://cognito.example.test/pool";
     private static final String CLIENT = "test-client";
@@ -83,6 +89,9 @@ class OwnerBusinessIntegrationTest {
 
     @MockitoSpyBean
     private BusinessStatusHistoryJpaRepository history;
+
+    @MockitoSpyBean
+    private AuditLogJpaRepository audit;
 
     @Autowired
     @Qualifier("springSecurityFilterChain")
@@ -315,7 +324,7 @@ class OwnerBusinessIntegrationTest {
         String token = accessToken(subject);
         UUID id = create(token);
         jdbc.update("update businesses set status = 'APPROVED' where id = ?", id);
-        sendUpdate(token, id, listing(food, "Burnaby"), 0).andExpect(status().isConflict());
+        sendUpdate(token, id, listing(food, "Burnaby"), 0, false).andExpect(status().isConflict());
         assertThat(businesses.findPublicById(id)).isPresent();
         sendDelete(token, id, 0).andExpect(status().isNoContent());
         assertThat(businesses.findPublicById(id)).isEmpty();
@@ -349,6 +358,204 @@ class OwnerBusinessIntegrationTest {
         assertThat(jdbc.queryForObject("select count(*) from business_categories", Long.class)).isEqualTo(beforeCategories);
     }
 
+    @Test
+    void moderationRequiresTheVerifiedGroupAndRejectsLegacyBypasses() throws Exception {
+        String owner = accessToken(UUID.randomUUID().toString());
+        UUID id = create(owner);
+        String consumer = accessToken(UUID.randomUUID().toString());
+        String moderator = moderator(UUID.randomUUID().toString());
+        mvc.perform(get(ADMIN)).andExpect(status().isUnauthorized());
+        mvc.perform(put(ADMIN + "/" + id + "/approve")).andExpect(status().isUnauthorized());
+        mvc.perform(get(ADMIN).header("Authorization", "Bearer " + owner)).andExpect(status().isForbidden());
+        moderate(owner, id, "approve", 0, null).andExpect(status().isForbidden());
+        moderate(consumer, id, "approve", 0, null).andExpect(status().isForbidden());
+        String malformedGroup = token(KEY, ISSUER, CLIENT, "access", UUID.randomUUID().toString(),
+                Instant.now().plusSeconds(600), GROUP);
+        moderate(malformedGroup, id, "approve", 0, null).andExpect(status().isForbidden());
+        mvc.perform(put("/api/businesses/B001/approve").header("Authorization", "Bearer " + moderator))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ADMIN).header("Authorization", "Bearer " + moderator))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.business.id == '%s')]", id).isNotEmpty());
+    }
+
+    @Test
+    void moderationAppliesValidTransitionsAndRecordsHistoryAndAudit() throws Exception {
+        String owner = accessToken(UUID.randomUUID().toString());
+        String subject = UUID.randomUUID().toString();
+        String moderator = moderator(subject);
+        UUID id = create(owner);
+        UUID rejectedId = create(owner);
+        UUID deletedId = create(owner);
+        sendDelete(owner, deletedId, 0).andExpect(status().isNoContent());
+
+        moderate(moderator, id, "approve", 0, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.business.status").value("APPROVED"))
+                .andExpect(jsonPath("$.version").value(1));
+        assertThat(businesses.findPublicById(id)).isPresent();
+        moderate(moderator, id, "suspend", 1, "Incorrect contact details").andExpect(status().isOk())
+                .andExpect(jsonPath("$.business.status").value("SUSPENDED"));
+        assertThat(businesses.findPublicById(id)).isEmpty();
+        sendUpdate(owner, id, listing(food, "Burnaby"), 2).andExpect(status().isConflict());
+        moderate(moderator, id, "reinstate", 2, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(3));
+        assertThat(businesses.findPublicById(id)).isPresent();
+        moderate(moderator, rejectedId, "reject", 0, "Insufficient details").andExpect(status().isOk());
+        assertThat(businesses.findPublicById(rejectedId)).isEmpty();
+        mvc.perform(get(ADMIN).header("Authorization", "Bearer " + moderator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.business.id == '%s')]", deletedId).isEmpty())
+                .andExpect(jsonPath("$[?(@.business.id == '%s')]", rejectedId).isEmpty())
+                .andExpect(jsonPath("$[?(@.business.id == '%s')]", id).isEmpty());
+
+        UUID actor = userId(subject);
+        assertTransition(id, actor, "PENDING", "APPROVED", 1, null, "BUSINESS_APPROVED");
+        assertTransition(id, actor, "APPROVED", "SUSPENDED", 2, "Incorrect contact details", "BUSINESS_SUSPENDED");
+        assertTransition(id, actor, "SUSPENDED", "APPROVED", 3, null, "BUSINESS_REINSTATED");
+        assertTransition(rejectedId, actor, "PENDING", "REJECTED", 1, "Insufficient details", "BUSINESS_REJECTED");
+        assertThat(jdbc.queryForObject("""
+                select b.status_changed_at > b.created_at and b.status_changed_at <= h.occurred_at
+                from businesses b join business_status_history h on h.business_id = b.id
+                and h.business_version = b.version where b.id = ?
+                """, Boolean.class, id)).isTrue();
+    }
+
+    @Test
+    void moderationRejectsInvalidTransitionsReasonsVersionsAndMissingListings() throws Exception {
+        String owner = accessToken(UUID.randomUUID().toString());
+        String moderator = moderator(UUID.randomUUID().toString());
+        UUID id = create(owner);
+        UUID deletedId = create(owner);
+        sendDelete(owner, deletedId, 0).andExpect(status().isNoContent());
+
+        moderate(moderator, id, "reject", 0, null).andExpect(status().isBadRequest());
+        moderate(moderator, id, "suspend", 0, "   ").andExpect(status().isBadRequest());
+        moderate(moderator, id, "suspend", 0, "Required reason").andExpect(status().isConflict());
+        moderate(moderator, id, "reinstate", 0, null).andExpect(status().isConflict());
+        moderate(moderator, id, "approve", 1, null).andExpect(status().isConflict());
+        moderate(moderator, deletedId, "approve", 1, null).andExpect(status().isNotFound());
+        moderate(moderator, UUID.randomUUID(), "approve", 0, null).andExpect(status().isNotFound());
+        moderate(moderator, id, "approve", 0, null).andExpect(status().isOk());
+        moderate(moderator, id, "approve", 1, null).andExpect(status().isConflict());
+        moderate(moderator, id, "suspend", 1, null).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void moderationRevalidatesPublicationAndDeniesAccountsBeingDeleted() throws Exception {
+        UUID id = create(accessToken(UUID.randomUUID().toString()));
+        String subject = UUID.randomUUID().toString();
+        String moderator = moderator(subject);
+        jdbc.update("update business_locations set region = null where business_id = ?", id);
+        moderate(moderator, id, "approve", 0, null).andExpect(status().isConflict());
+        assertThat(businesses.findPublicById(id)).isEmpty();
+
+        moderate(moderator, id, "reject", 0, "Missing region").andExpect(status().isOk());
+        jdbc.update("update users set deletion_started_at = now() where id = ?", userId(subject));
+        mvc.perform(get(ADMIN).header("Authorization", "Bearer " + moderator)).andExpect(status().isForbidden());
+        moderate(moderator, id, "approve", 1, null).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void moderationRollsBackStatusHistoryAndIdentityWhenAuditPersistenceFails() throws Exception {
+        UUID id = create(accessToken(UUID.randomUUID().toString()));
+        String subject = UUID.randomUUID().toString();
+        String moderator = moderator(subject);
+        doAnswer(invocation -> {
+            history.flush();
+            return jdbc.queryForObject("select 1 / 0", Integer.class);
+        }).when(audit).save(any());
+
+        assertThatThrownBy(() -> moderate(moderator, id, "approve", 0, null))
+                .hasStackTraceContaining("division by zero");
+        assertThat(businesses.findPublicById(id)).isEmpty();
+        assertThat(businesses.findById(id).orElseThrow().getVersion()).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from business_status_history where business_id = ?",
+                Long.class, id)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from audit_logs where target_id = ?", Long.class, id)).isZero();
+        assertThat(identityCount(subject)).isZero();
+    }
+
+    @Test
+    void moderationAllowsOnlyOneOfTwoCompetingDecisions() throws Exception {
+        UUID id = create(accessToken(UUID.randomUUID().toString()));
+        String firstModerator = moderator(UUID.randomUUID().toString());
+        String secondModerator = moderator(UUID.randomUUID().toString());
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> competingDecision(ready, start, firstModerator, id, "approve", null));
+            var second = executor.submit(() -> competingDecision(ready, start, secondModerator, id, "reject",
+                    "Insufficient detail"));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            assertThat(new Integer[] {first.get(15, TimeUnit.SECONDS), second.get(15, TimeUnit.SECONDS)})
+                    .containsExactlyInAnyOrder(200, 409);
+        }
+        assertThat(businesses.findById(id).orElseThrow().getVersion()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select count(*) from business_status_history where business_id = ?",
+                Long.class, id)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("select count(*) from audit_logs where target_id = ?", Long.class, id))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void moderationReturnsConsentedMaterialEditsToReviewAndRequiresFreshApproval() throws Exception {
+        String ownerSubject = UUID.randomUUID().toString();
+        String owner = accessToken(ownerSubject);
+        String moderator = moderator(UUID.randomUUID().toString());
+        UUID id = create(owner);
+        var originalConsent = businesses.findById(id).orElseThrow().getPublicationConsentedAt();
+        moderate(moderator, id, "approve", 0, null).andExpect(status().isOk());
+
+        sendUpdate(owner, id, listing(food, "Surrey"), 1, false).andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(1));
+        assertThat(businesses.findPublicById(id)).isPresent();
+        sendUpdate(owner, id, listing(food, "Burnaby"), 1, false).andExpect(status().isConflict());
+        sendUpdate(owner, id, listing(food, "Burnaby"), 1).andExpect(status().isOk())
+                .andExpect(jsonPath("$.business.status").value("PENDING"))
+                .andExpect(jsonPath("$.version").value(2));
+        assertThat(businesses.findPublicById(id)).isEmpty();
+        assertThat(businesses.findById(id).orElseThrow().getPublicationConsentedAt()).isAfter(originalConsent);
+        assertTransition(id, userId(ownerSubject), "APPROVED", "PENDING", 2, null, "BUSINESS_RETURNED_FOR_REVIEW");
+        mvc.perform(get(ADMIN).header("Authorization", "Bearer " + moderator))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.business.id == '%s')]", id).isNotEmpty());
+        moderate(moderator, id, "approve", 2, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.business.city").value("Burnaby"));
+        assertThat(businesses.findPublicById(id)).isPresent();
+    }
+
+    private int competingDecision(CountDownLatch ready, CountDownLatch start, String moderator, UUID id,
+                                  String action, String reason) throws Exception {
+        ready.countDown();
+        assertThat(start.await(5, TimeUnit.SECONDS)).isTrue();
+        return moderate(moderator, id, action, 0, reason).andReturn().getResponse().getStatus();
+    }
+
+    private void assertTransition(UUID id, UUID actor, String from, String to, long version, String reason,
+                                  String auditAction) {
+        assertThat(jdbc.queryForObject("""
+                select count(*) from business_status_history where business_id = ? and actor_user_id = ?
+                and from_status = ? and to_status = ? and business_version = ?
+                and reason is not distinct from cast(? as text)
+                """, Long.class, id, actor, from, to, version, reason)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("""
+                select count(*) from audit_logs where target_id = ? and actor_user_id = ?
+                and target_type = 'BUSINESS' and outcome = 'SUCCESS' and action = ?
+                """, Long.class, id, actor, auditAction)).isEqualTo(1);
+    }
+
+    private String moderator(String subject) throws Exception {
+        return token(KEY, ISSUER, CLIENT, "access", subject, Instant.now().plusSeconds(600), List.of(GROUP));
+    }
+
+    private ResultActions moderate(String token, UUID id, String action, long version, String reason) throws Exception {
+        var decision = new LinkedHashMap<String, Object>();
+        decision.put("expectedVersion", version);
+        decision.put("reason", reason);
+        decision.put("actorId", UUID.randomUUID());
+        return mvc.perform(put(ADMIN + "/" + id + "/" + action).header("Authorization", "Bearer " + token)
+                .contentType("application/json").content(json.writeValueAsString(decision)));
+    }
+
     private UUID create(String token) throws Exception {
         String body = sendCreate(token, createBody(listing(food, "Surrey"), true, POLICY))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.version").value(0))
@@ -367,9 +574,15 @@ class OwnerBusinessIntegrationTest {
 
     private ResultActions sendUpdate(String token, UUID id, Map<String, Object> listing, long version)
             throws Exception {
+        return sendUpdate(token, id, listing, version, true);
+    }
+
+    private ResultActions sendUpdate(String token, UUID id, Map<String, Object> listing, long version,
+                                     boolean consent) throws Exception {
         return mvc.perform(put(API + "/" + id).header("Authorization", "Bearer " + token)
                 .contentType("application/json")
-                .content(json.writeValueAsString(Map.of("listing", listing, "expectedVersion", version))));
+                .content(json.writeValueAsString(Map.of("listing", listing, "expectedVersion", version,
+                        "publicationConsent", consent, "publicationPolicyVersion", POLICY))));
     }
 
     private ResultActions sendDelete(String token, UUID id, long version) throws Exception {
@@ -416,8 +629,13 @@ class OwnerBusinessIntegrationTest {
 
     private String token(RSAKey key, String issuer, String client, String use, String subject, Instant expires)
             throws Exception {
+        return token(key, issuer, client, use, subject, expires, List.of());
+    }
+
+    private String token(RSAKey key, String issuer, String client, String use, String subject, Instant expires,
+                         Object groups) throws Exception {
         var claims = new JWTClaimsSet.Builder().issuer(issuer).subject(subject).claim("client_id", client)
-                .claim("token_use", use);
+                .claim("token_use", use).claim("cognito:groups", groups);
         if (expires != null) {
             claims.expirationTime(java.util.Date.from(expires));
         }

@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/admin/businesses")
-@Profile("!prod") // Why !prod
+@Profile("!prod")
 @ConditionalOnProperty(name = "sbc.owner-writes.enabled", havingValue = "true")
 public class AdminController {
 

@@ -47,7 +47,7 @@ public class ApprovalService {
             this.to = to;
             this.auditAction = auditAction;
         }
-        // Why what meaning this == REJECT || this == SUSPEND;??
+
         private boolean requiresReason() {
             return this == REJECT || this == SUSPEND;
         }
@@ -69,11 +69,11 @@ public class ApprovalService {
         this.access = access;
         this.accounts = accounts;
         this.users = users;
-        this.recorder = recorder;   // What is this Why whats recorder??
+        this.recorder = recorder;
         this.validator = validator;
     }
 
-    @Transactional(readOnly = true) // Whats this param??
+    @Transactional(readOnly = true)
     public List<Review> pending(Jwt jwt) {
         requirePermission(jwt);
         users.findAvailableForRead(jwt);
@@ -87,8 +87,8 @@ public class ApprovalService {
         if (action.requiresReason() && !StringUtils.hasText(reason)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A moderation reason is required");
         }
-        UserEntity actor = users.resolve(jwt); // get who is asking for the action
-        accounts.requireActiveAccount(jwt); // Active jwt token and user session
+        UserEntity actor = users.resolve(jwt);
+        accounts.requireActiveAccount(jwt);
         BusinessEntity business = businesses.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing unavailable"));
         if (business.getVersion() != version || business.getStatus() != action.from) {
@@ -108,10 +108,6 @@ public class ApprovalService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Moderation permission required");
         }
     }
-
-    //  Gets it location and details from Business Entity
-    //  Validates the business if legit/valid
-    //  getPublicationConsentedAt??
 
     private void validatePublication(BusinessEntity business) {
         var location = business.getLocations().stream().filter(BusinessLocationEntity::isPrimary).findFirst();

@@ -359,6 +359,28 @@ class OwnerBusinessIntegrationTest {
     }
 
     @Test
+    void ownerReadsOnlyTheirLiveListingsAndTheCurrentVersion() throws Exception {
+        String owner = accessToken(UUID.randomUUID().toString());
+        String other = accessToken(UUID.randomUUID().toString());
+        UUID id = create(owner);
+        mvc.perform(get(API)).andExpect(status().isUnauthorized());
+        mvc.perform(get(API).header("Authorization", "Bearer " + other))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get(API + "/" + id).header("Authorization", "Bearer " + other))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(API).header("Authorization", "Bearer " + owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].business.id").value(id.toString()));
+        sendUpdate(owner, id, listing(food, "Burnaby"), 0).andExpect(status().isOk());
+        mvc.perform(get(API + "/" + id).header("Authorization", "Bearer " + owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.business.status").value("PENDING"));
+        mvc.perform(get("/api/businesses/" + id)).andExpect(status().isNotFound());
+        sendDelete(owner, id, 1).andExpect(status().isNoContent());
+        mvc.perform(get(API + "/" + id).header("Authorization", "Bearer " + owner))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void moderationRequiresTheVerifiedGroupAndRejectsLegacyBypasses() throws Exception {
         String owner = accessToken(UUID.randomUUID().toString());
         UUID id = create(owner);
@@ -514,12 +536,15 @@ class OwnerBusinessIntegrationTest {
                 .andExpect(jsonPath("$.business.status").value("PENDING"))
                 .andExpect(jsonPath("$.version").value(2));
         assertThat(businesses.findPublicById(id)).isEmpty();
+        mvc.perform(get("/api/businesses/" + id)).andExpect(status().isNotFound());
         assertThat(businesses.findById(id).orElseThrow().getPublicationConsentedAt()).isAfter(originalConsent);
         assertTransition(id, userId(ownerSubject), "APPROVED", "PENDING", 2, null, "BUSINESS_RETURNED_FOR_REVIEW");
         mvc.perform(get(ADMIN).header("Authorization", "Bearer " + moderator))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.business.id == '%s')]", id).isNotEmpty());
         moderate(moderator, id, "approve", 2, null).andExpect(status().isOk())
                 .andExpect(jsonPath("$.business.city").value("Burnaby"));
+        mvc.perform(get("/api/businesses/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.city").value("Burnaby"));
         assertThat(businesses.findPublicById(id)).isPresent();
     }
 

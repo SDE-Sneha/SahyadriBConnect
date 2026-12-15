@@ -42,5 +42,7 @@ public interface BusinessJpaRepository extends JpaRepository<BusinessEntity, UUI
 
     Optional<BusinessEntity> findByIdAndDeletedAtIsNull(UUID id);
 
+    List<BusinessEntity> findByOwner_IdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(UUID ownerId);
+
     Optional<BusinessEntity> findByIdAndOwner_IdAndDeletedAtIsNull(UUID id, UUID ownerId);
 }

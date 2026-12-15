@@ -1,5 +1,6 @@
 package com.sbc.dto;
 
+import com.sbc.model.Business;
 import com.sbc.model.BusinessStatus;
 
 public class BusinessResponse {
@@ -40,6 +41,12 @@ public class BusinessResponse {
         this.email = email;
         this.website = website;
         this.status = status;
+    }
+
+    public static BusinessResponse from(Business business) {
+        return new BusinessResponse(business.getId(), business.getName(), business.getCategory(),
+                business.getDescription(), business.getCity(), business.getProvince(), business.getPhone(),
+                business.getEmail(), business.getWebsite(), business.getStatus());
     }
 
     public String getId() {

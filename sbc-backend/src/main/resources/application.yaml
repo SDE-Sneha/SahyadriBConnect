@@ -6,6 +6,7 @@ spring:
   ai:
     mcp:
       server:
+        enabled: ${SBC_INTERNAL_MCP_ENABLED:false}
         protocol: STREAMABLE
 
   jpa:

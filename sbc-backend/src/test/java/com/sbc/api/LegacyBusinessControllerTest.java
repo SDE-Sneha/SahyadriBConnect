@@ -15,15 +15,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 
-class BusinessControllerTest {
+class LegacyBusinessControllerTest {
 
     private BusinessService businessService;
-    private BusinessController businessController;
+    private LegacyBusinessController businessController;
 
     @BeforeEach
     void setUp() {
         businessService = mock(BusinessService.class);
-        businessController = new BusinessController(businessService);
+        businessController = new LegacyBusinessController(businessService);
     }
 
     @Test

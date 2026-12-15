@@ -1,5 +1,7 @@
 package com.sbc.security;
 
+import java.util.Optional;
+
 import com.sbc.persistence.entity.UserEntity;
 import com.sbc.persistence.repository.UserJpaRepository;
 import org.springframework.http.HttpStatus;
@@ -18,11 +20,9 @@ public class AuthenticatedUserResolver {
         this.users = users;
     }
 
-    public void requireAvailableForRead(Jwt verifiedJwt) {
-        if (users.existsByCognitoIssuerAndCognitoSubjectAndDeletionStartedAtIsNotNull(
-                verifiedJwt.getIssuer().toString(), verifiedJwt.getSubject())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account unavailable");
-        }
+    public Optional<UserEntity> findAvailableForRead(Jwt verifiedJwt) {
+        return users.findByCognitoIssuerAndCognitoSubject(verifiedJwt.getIssuer().toString(),
+                verifiedJwt.getSubject()).map(this::requireAvailable);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -32,6 +32,10 @@ public class AuthenticatedUserResolver {
         users.insertIdentityIfAbsent(issuer, subject);
         UserEntity user = users.findForUpdate(issuer, subject).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.FORBIDDEN, "Account unavailable"));
+        return requireAvailable(user);
+    }
+
+    private UserEntity requireAvailable(UserEntity user) {
         if (user.getDeletionStartedAt() != null || user.getDeletedAt() != null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Account unavailable");
         }

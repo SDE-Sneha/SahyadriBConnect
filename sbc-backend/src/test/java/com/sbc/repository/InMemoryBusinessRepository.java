@@ -2,14 +2,12 @@ package com.sbc.repository;
 
 import com.sbc.model.Business;
 import com.sbc.model.BusinessStatus;
-import org.springframework.stereotype.Repository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-@Repository
 public class InMemoryBusinessRepository implements IBusinessRepository {
 
     private final Map<String, Business> businesses = new ConcurrentHashMap<>();

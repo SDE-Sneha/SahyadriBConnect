@@ -71,31 +71,4 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST)
                 .body(response);
     }
-
-    // --------------------------------------------------
-    // 400 - Invalid Status Transition
-    // --------------------------------------------------
-
-    @ExceptionHandler(
-            InvalidBusinessStatusTransitionException.class)
-    public ResponseEntity<Map<String, Object>>
-    handleInvalidStatusTransition(
-            InvalidBusinessStatusTransitionException exception) {
-
-        log.warn("Invalid business status transition: {}", exception.getMessage());
-
-        Map<String, Object> response = new HashMap<>();
-
-        response.put("timestamp", LocalDateTime.now());
-        response.put("status", HttpStatus.BAD_REQUEST.value());
-        response.put(
-                "error",
-                "Invalid Business Status Transition"
-        );
-        response.put("message", exception.getMessage());
-
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(response);
-    }
 }

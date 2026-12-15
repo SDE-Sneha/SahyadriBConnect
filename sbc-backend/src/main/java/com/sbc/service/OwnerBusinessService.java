@@ -69,6 +69,24 @@ public class OwnerBusinessService {
         this.policyVersion = policyVersion;
     }
 
+    @Transactional(readOnly = true)
+    public List<Result> getOwnedBusinesses(Jwt jwt) {
+        accounts.requireActiveAccount(jwt);
+        return users.findAvailableForRead(jwt)
+                .map(owner -> businesses.findByOwner_IdAndDeletedAtIsNullOrderByUpdatedAtDescIdDesc(owner.getId())
+                        .stream().map(this::toResult).toList())
+                .orElseGet(List::of);
+    }
+
+    @Transactional(readOnly = true)
+    public Result getOwnedBusiness(Jwt jwt, UUID id) {
+        accounts.requireActiveAccount(jwt);
+        return users.findAvailableForRead(jwt)
+                .flatMap(owner -> businesses.findByIdAndOwner_IdAndDeletedAtIsNull(id, owner.getId()))
+                .map(this::toResult)
+                .orElseThrow(this::listingUnavailable);
+    }
+
     @Transactional
     public Result create(Jwt jwt, OwnerBusinessRequest.Create request) {
         if (!request.publicationConsent() || !policyVersion.equals(request.publicationPolicyVersion())) {
@@ -151,11 +169,15 @@ public class OwnerBusinessService {
 
     private BusinessEntity ownedBusiness(UserEntity owner, UUID id, long expectedVersion) {
         BusinessEntity business = businesses.findByIdAndOwner_IdAndDeletedAtIsNull(id, owner.getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing unavailable"));
+                .orElseThrow(this::listingUnavailable);
         if (business.getVersion() != expectedVersion) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Listing version has changed");
         }
         return business;
+    }
+
+    private ResponseStatusException listingUnavailable() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing unavailable");
     }
 
     private CategoryEntity categoryFor(OwnerBusinessRequest request) {

@@ -8,12 +8,10 @@ import com.sbc.model.BusinessStatus;
 import com.sbc.repository.IBusinessRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
 import com.sbc.exception.InvalidBusinessStatusTransitionException;
 import java.util.List;
 import java.util.UUID;
 
-@Service
 public class BusinessService {
 
     private static final Logger log = LoggerFactory.getLogger(BusinessService.class);

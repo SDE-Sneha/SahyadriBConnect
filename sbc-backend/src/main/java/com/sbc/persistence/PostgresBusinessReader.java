@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import com.sbc.exception.BusinessNotFoundException;
 import com.sbc.model.Business;
 import com.sbc.persistence.repository.BusinessJpaRepository;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,19 @@ public class PostgresBusinessReader {
     public PostgresBusinessReader(BusinessJpaRepository repository, BusinessEntityMapper mapper) {
         this.repository = repository;
         this.mapper = mapper;
+    }
+
+    public Business getPublicBusiness(String id) {
+        UUID uuid;
+        try {
+            uuid = UUID.fromString(id);
+        } catch (IllegalArgumentException invalid) {
+            throw new BusinessNotFoundException(id);
+        }
+        if (!uuid.toString().equalsIgnoreCase(id)) {
+            throw new BusinessNotFoundException(id);
+        }
+        return findPublicById(uuid).orElseThrow(() -> new BusinessNotFoundException(id));
     }
 
     public Optional<Business> findPublicById(UUID id) {

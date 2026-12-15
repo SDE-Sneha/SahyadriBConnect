@@ -13,7 +13,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserJpaRepository extends JpaRepository<UserEntity, UUID> {
 
-    boolean existsByCognitoIssuerAndCognitoSubjectAndDeletionStartedAtIsNotNull(String issuer, String subject);
+    Optional<UserEntity> findByCognitoIssuerAndCognitoSubject(String issuer, String subject);
 
     @Modifying
     @Query(value = """
